@@ -11,6 +11,7 @@
 // сводка, на выход { kind, step, reason }. Директор сам ограничивает шаг и ступени,
 // поэтому даже ошибка модели не уведёт сложность в абсурд.
 import { NEAR_MISS, LUCKY_SHARE, isStruggling } from "./signals.js";
+import { tr } from "./i18n.js";
 
 export const BASE = { width: 7, height: 7, numColors: 5, moves: 16, goal: 18 };
 
@@ -50,10 +51,10 @@ export function luckForTier(tier) {
 // signals: { tier, recent: [сводки уровней], failsInARow, carried: старт с прошлой игры }
 export function heuristicBrain(signals) {
   const recent = signals.recent || [];
-  if (!recent.length) return { kind: "start", step: 0, reason: "Первый уровень: честный расклад, присматриваюсь к игроку." };
+  if (!recent.length) return { kind: "start", step: 0, reason: tr("Первый уровень: честный расклад, присматриваюсь к игроку.", "First level: a fair board while I get to know the player.") };
   const d = judgeLast(recent[recent.length - 1], signals.failsInARow || 0);
   // Новая игра: не с нуля, а со ступени, где игрок остановился, + вывод по последнему уровню.
-  if (signals.carried) d.reason = `Помню по прошлым играм. ${d.reason}`;
+  if (signals.carried) d.reason = tr(`Помню по прошлым играм. ${d.reason}`, `I remember this player from earlier sessions. ${d.reason}`);
   return d;
 }
 
@@ -67,32 +68,37 @@ function judgeLast(last, fails) {
     let help = Math.max(0.25, shortfall * 1.25);
     if (fails >= 2) help += 0.25; // второй провал подряд — чуть сильнее
     const step = -Math.min(LOSS_MAX_STEP, quarter(help));
-    const how = last.progress >= NEAR_MISS ? `Почти дошёл: не хватило ${pct(shortfall)} цели` : `Не хватило ${pct(shortfall)} цели`;
-    const again = fails >= 2 ? ` (провал ${fails}-й раз подряд)` : "";
-    const dose = step <= -0.75 ? "заметно больше" : "чуть больше";
-    return { kind: "ease", step, reason: `${how}${again}. Незаметно подсыплю ${dose} нужных фишек.` };
+    const how = last.progress >= NEAR_MISS
+      ? tr(`Почти дошёл: не хватило ${pct(shortfall)} цели`, `So close: ${pct(shortfall)} of the goal short`)
+      : tr(`Не хватило ${pct(shortfall)} цели`, `${pct(shortfall)} of the goal short`);
+    const again = fails >= 2 ? tr(` (провал ${fails}-й раз подряд)`, ` (${fails} losses in a row)`) : "";
+    const big = step <= -0.75;
+    const dose = big ? tr("заметно больше", "noticeably more") : tr("чуть больше", "a few more");
+    return { kind: "ease", step, reason: tr(`${how}${again}. Незаметно подсыплю ${dose} нужных фишек.`, `${how}${again}. I’ll quietly drop in ${dose} of the tiles they need.`) };
   }
 
   const spare = last.movesLeft / (last.movesTotal || MOVES_FALLBACK);
   if (spare >= EASY_WIN_SHARE) {
     // Удача «своя», только когда директор не помогал: на ступенях ниже 0 каскады — его же помощь.
     if (last.luckShare >= LUCKY_SHARE && (last.tier ?? 0) >= 0) {
-      return { kind: "hold", step: 0, reason: `Выиграл легко, но ${pct(last.luckShare)} цели принесли случайные каскады — это удача, а не навык. Ничего не меняю.` };
+      return { kind: "hold", step: 0, reason: tr(`Выиграл легко, но ${pct(last.luckShare)} цели принесли случайные каскады — это удача, а не навык. Ничего не меняю.`, `An easy win, but ${pct(last.luckShare)} of the goal came from random cascades — that’s luck, not skill. No change.`) };
     }
     if (isStruggling(last) && (last.tier ?? 0) >= 0) {
-      const why = [last.hints ? `подсказок ${last.hints}` : "", last.thinkSec ? `пауза ${last.thinkSec} с` : ""].filter(Boolean).join(", ");
-      return { kind: "hold", step: 0, reason: `Выиграл с запасом, но подолгу искал ход (${why}). Не усложняю.` };
+      const why = [last.hints ? tr(`подсказок ${last.hints}`, `${last.hints} hints`) : "", last.thinkSec ? tr(`пауза ${last.thinkSec} с`, `${last.thinkSec} s pauses`) : ""].filter(Boolean).join(", ");
+      return { kind: "hold", step: 0, reason: tr(`Выиграл с запасом, но подолгу искал ход (${why}). Не усложняю.`, `Won with moves to spare, but took a long time to find moves (${why}). Not making it harder.`) };
     }
     // запас 40% — полступени, от ~55% — целая ступень
     const step = quarter(Math.min(1, 0.5 + 3 * (spare - EASY_WIN_SHARE)));
-    return { kind: "challenge", step, reason: `Прошёл легко и сам: осталось ${last.movesLeft} ходов. Нужных фишек будет чуть меньше.` };
+    return { kind: "challenge", step, reason: tr(`Прошёл легко и сам: осталось ${last.movesLeft} ходов. Нужных фишек будет чуть меньше.`, `An easy win on their own: ${last.movesLeft} moves left. Slightly fewer of the tiles they need from now on.`) };
   }
   // Победа с помощью директора: помощь понемногу снимаем, чтобы не тащить игрока вечно.
   if ((last.tier ?? 0) < 0) {
-    return { kind: "challenge", step: 0.25, reason: `Выиграл, но с моей помощью. Понемногу её убираю.` };
+    return { kind: "challenge", step: 0.25, reason: tr("Выиграл, но с моей помощью. Понемногу её убираю.", "Won, but with my help. Easing it off bit by bit.") };
   }
-  const how = last.movesLeft <= 2 ? `впритык (осталось ${last.movesLeft})` : `уверенно (осталось ${last.movesLeft})`;
-  return { kind: "hold", step: 0, reason: `Прошёл ${how} — сложность в самый раз. Ничего не меняю.` };
+  const how = last.movesLeft <= 2
+    ? tr(`впритык (осталось ${last.movesLeft})`, `by a hair (${last.movesLeft} left)`)
+    : tr(`уверенно (осталось ${last.movesLeft})`, `comfortably (${last.movesLeft} left)`);
+  return { kind: "hold", step: 0, reason: tr(`Прошёл ${how} — сложность в самый раз. Ничего не меняю.`, `Won ${how} — the difficulty is just right. No change.`) };
 }
 
 export const fmtTier = (t) => (t > 0 ? `+${t}` : `${t}`).replace(".", ",");
@@ -113,7 +119,7 @@ export function paramsForTier(tier, base = BASE) {
 // Как подписать удачу в панели: «как обычно», «+25%», «−10%» нужных фишек.
 export const fmtLuck = (w) => {
   const d = Math.round((w - 1) * 100);
-  return d === 0 ? "как обычно" : `${d > 0 ? "+" : "−"}${Math.abs(d)}%`;
+  return d === 0 ? tr("как обычно", "as usual") : `${d > 0 ? "+" : "−"}${Math.abs(d)}%`;
 };
 
 // Директор: мозг решает «куда шагнуть», директор ограничивает шаг и ступени.
@@ -124,8 +130,8 @@ export function makeDirector(brain = heuristicBrain) {
       const d = brain({ ...signals, tier: from }) || {};
       const step = Math.max(-MAX_STEP, Math.min(MAX_STEP, quarter(Number(d.step) || 0)));
       const tier = clampTier(from + step);
-      let reason = d.reason || "держу уровень";
-      if (step !== 0 && tier === from) reason += step > 0 ? " (уже на пределе)" : " (помогаю по максимуму)";
+      let reason = d.reason || tr("держу уровень", "holding steady");
+      if (step !== 0 && tier === from) reason += step > 0 ? tr(" (уже на пределе)", " (already at the limit)") : tr(" (помогаю по максимуму)", " (already helping as much as I can)");
       return { ...paramsForTier(tier, base), kind: d.kind || "hold", step: tier - from, reason };
     },
   };

@@ -17,11 +17,14 @@ import { pickLine } from "./lines.js";
 import { BG, ITEM_ICONS, RES_ICON, JAKE, GNOME, preloadAll } from "./ui/assets.js";
 import { createBoardView } from "./ui/boardView.js";
 import { installDebug } from "./debug.js";
+import { LANG, tr, switchLang } from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const RES_NAME = { камень: "камня", дерево: "дерева", ткань: "ткани" }; // родительный падеж
+// Ресурс в реплике «нужно 18 дерева»: по-русски родительный падеж.
+const RES_NAME = tr({ камень: "камня", дерево: "дерева", ткань: "ткани" }, { камень: "stone", дерево: "wood", ткань: "cloth" });
+const movesWord = (n) => tr("ход.", n === 1 ? "move" : "moves");
 const TASK_ICON = { firewood: ITEM_ICONS.firewood, matches: ITEM_ICONS.matches, boots: ITEM_ICONS.boots, jacket: ITEM_ICONS.jacket, campfire: ITEM_ICONS.campfire };
 
 // ---------- состояние прогона ----------
@@ -148,7 +151,7 @@ async function playDialog(lines) {
         portrait.classList.add("enter");
       }
     }
-    $("dlgName").textContent = isJake ? "Джейк" : line.who === "gnome" ? "Гном Борин" : isMap ? `Кусочек карты · ${pieceNo} из ${mapPiecesOnPath(run.branch || "river")}` : "";
+    $("dlgName").textContent = isJake ? tr("Джейк", "Jake") : line.who === "gnome" ? tr("Гном Борин", "Borin the gnome") : isMap ? tr(`Кусочек карты · ${pieceNo} из ${mapPiecesOnPath(run.branch || "river")}`, `Map piece · ${pieceNo} of ${mapPiecesOnPath(run.branch || "river")}`) : "";
     await typeLine(line.text);
   }
   d.classList.add("hidden");
@@ -317,7 +320,7 @@ function renderDirector() {
   const playing = game && game.status === "playing" && dirLog.length;
   const signals = directorSignals();
   const p = playing ? dirLog[dirLog.length - 1].params : director.decide(signals, currentLevelBase());
-  const decisionFor = playing ? dirLog[dirLog.length - 1].label : history.length || profile.levels ? "следующий уровень" : "первый уровень";
+  const decisionFor = playing ? dirLog[dirLog.length - 1].label : history.length || profile.levels ? tr("следующий уровень", "next level") : tr("первый уровень", "first level");
   const results = profile.recent.slice(-8);
   const prev = results[results.length - 1];
   const pct = (x) => `${Math.round(x * 100)}%`;
@@ -329,48 +332,49 @@ function renderDirector() {
   const tag = (good, text) => `<em class="tag ${good ? "good" : "warn"}">${text}</em>`;
   const seen = prev
     ? `<div class="dcard">
-      <div class="dstep"><span>1</span>Что увидел · ${lastPlayedLabel || "прошлая игра"}</div>
-      <div class="result ${prev.won ? "ok" : "bad"}">${prev.won ? `✓ Победа · осталось ${prev.movesLeft} ход.` : `✗ Не хватило ${pct(1 - prev.progress)} до цели`}</div>
+      <div class="dstep"><span>1</span>${tr("Что увидел", "What I saw")} · ${lastPlayedLabel || tr("прошлая игра", "last session")}</div>
+      <div class="result ${prev.won ? "ok" : "bad"}">${prev.won ? tr(`✓ Победа · осталось ${prev.movesLeft} ход.`, `✓ Win · ${prev.movesLeft} ${movesWord(prev.movesLeft)} left`) : tr(`✗ Не хватило ${pct(1 - prev.progress)} до цели`, `✗ ${pct(1 - prev.progress)} short of the goal`)}</div>
       <ul class="obs">
-        <li><span>Собрано цели</span><b>${pct(prev.progress)}</b></li>
-        <li><span>Принесли каскады</span><b>${pct(prev.luckShare)}</b>${tag(prev.luckShare < LUCKY_SHARE, prev.luckShare < LUCKY_SHARE ? "сам" : "везение")}</li>
-        ${prev.thinkSec != null ? `<li><span>Думал над ходом</span><b>${String(prev.thinkSec).replace(".", ",")} с</b>${tag(prev.thinkSec < SLOW_THINK_SEC, prev.thinkSec < SLOW_THINK_SEC ? "уверенно" : "сомневался")}</li>` : ""}
-        ${prev.hints != null ? `<li><span>Подсказок хода</span><b>${prev.hints}</b>${tag(prev.hints < MANY_HINTS, prev.hints < MANY_HINTS ? "норма" : "искал ход")}</li>` : ""}
+        <li><span>${tr("Собрано цели", "Goal collected")}</span><b>${pct(prev.progress)}</b></li>
+        <li><span>${tr("Принесли каскады", "From cascades")}</span><b>${pct(prev.luckShare)}</b>${tag(prev.luckShare < LUCKY_SHARE, prev.luckShare < LUCKY_SHARE ? tr("сам", "skill") : tr("везение", "luck"))}</li>
+        ${prev.thinkSec != null ? `<li><span>${tr("Думал над ходом", "Time per move")}</span><b>${tr(`${String(prev.thinkSec).replace(".", ",")} с`, `${prev.thinkSec} s`)}</b>${tag(prev.thinkSec < SLOW_THINK_SEC, prev.thinkSec < SLOW_THINK_SEC ? tr("уверенно", "confident") : tr("сомневался", "hesitant"))}</li>` : ""}
+        ${prev.hints != null ? `<li><span>${tr("Подсказок хода", "Move hints")}</span><b>${prev.hints}</b>${tag(prev.hints < MANY_HINTS, prev.hints < MANY_HINTS ? tr("норма", "normal") : tr("искал ход", "stuck"))}</li>` : ""}
       </ul>
     </div>`
-    : `<div class="dcard muted-card"><div class="dstep"><span>1</span>Что увидел</div>
-      <p class="dir-hint">Пока ничего: директор ещё не знает игрока. После уровня здесь будет разбор.</p></div>`;
+    : `<div class="dcard muted-card"><div class="dstep"><span>1</span>${tr("Что увидел", "What I saw")}</div>
+      <p class="dir-hint">${tr("Пока ничего: директор ещё не знает игрока. После уровня здесь будет разбор.", "Nothing yet: the director doesn’t know the player. After a level, the breakdown appears here.")}</p></div>`;
 
   // 2. Решение — вывод и что поменял в скрытой удаче.
   const decision = `<div class="dcard kind-${p.kind}">
-    <div class="dstep"><span>2</span>Решение · ${decisionFor}</div>
+    <div class="dstep"><span>2</span>${tr("Решение", "Decision")} · ${decisionFor}</div>
     <p class="dreason">${p.reason}</p>
-    <div class="luck-line">Нужные фишки падают:
+    <div class="luck-line">${tr("Нужные фишки падают:", "Needed tiles fall:")}
       <b>${changed ? `${fmtLuck(luckForTier(fromTier))} → ${fmtLuck(p.spawnWeight)}` : fmtLuck(p.spawnWeight)}</b></div>
     <div class="luck-track">
       ${changed ? `<div class="luck-ghost" style="left:${at(fromTier)}%"></div>` : ""}
       <div class="luck-mark" style="left:${at(p.tier)}%"></div>
     </div>
-    <div class="gauge-labels"><span>помогаю</span><span>честно</span><span>усложняю</span></div>
-    <p class="dir-hint">Ходы и цель задаёт уровень, и после провала они те же. Меняется только то, что сверху падает.</p>
+    <div class="gauge-labels"><span>${tr("помогаю", "helping")}</span><span>${tr("честно", "fair")}</span><span>${tr("усложняю", "harder")}</span></div>
+    <p class="dir-hint">${tr("Ходы и цель задаёт уровень, и после провала они те же. Меняется только то, что сверху падает.", "Moves and goal come from the level and stay the same after a loss. Only what falls from above changes.")}</p>
   </div>`;
 
   // 3. История уровней и журнал решений.
   const sigTitle = (r) =>
-    `${r.won ? `победа, осталось ${r.movesLeft} ход.` : `провал, собрано ${pct(r.progress)}`} · каскады ${pct(r.luckShare)}` +
-    (r.thinkSec != null ? ` · думал ${r.thinkSec} с` : "") + (r.hints != null ? ` · подсказок ${r.hints}` : "");
+    (r.won ? tr(`победа, осталось ${r.movesLeft} ход.`, `win, ${r.movesLeft} ${movesWord(r.movesLeft)} left`) : tr(`провал, собрано ${pct(r.progress)}`, `loss, ${pct(r.progress)} collected`)) +
+    tr(` · каскады ${pct(r.luckShare)}`, ` · cascades ${pct(r.luckShare)}`) +
+    (r.thinkSec != null ? tr(` · думал ${r.thinkSec} с`, ` · ${r.thinkSec} s per move`) : "") + (r.hints != null ? tr(` · подсказок ${r.hints}`, ` · hints ${r.hints}`) : "");
   const past = results.length
     ? `<div class="dcard">
-      <div class="dstep"><span>3</span>История игрока${profile.levels > results.length ? ` · всего уровней ${profile.levels}` : ""}</div>
+      <div class="dstep"><span>3</span>${tr("История игрока", "Player history")}${profile.levels > results.length ? tr(` · всего уровней ${profile.levels}`, ` · ${profile.levels} levels in total`) : ""}</div>
       <div class="signals">${results.map((r) => `<span class="sig ${r.won ? "w" : "l"}" title="${sigTitle(r)}">${r.won ? "✓" : "✗"}</span>`).join("")}</div>
-      <div class="dir-hint">✓ победа · ✗ провал. Наведите, чтобы увидеть детали.</div>
-      ${dirLog.length ? `<details class="dir-journal"><summary>Журнал решений (${dirLog.length})</summary>
+      <div class="dir-hint">${tr("✓ победа · ✗ провал. Наведите, чтобы увидеть детали.", "✓ win · ✗ loss. Hover for details.")}</div>
+      ${dirLog.length ? `<details class="dir-journal"><summary>${tr("Журнал решений", "Decision log")} (${dirLog.length})</summary>
         <ol class="dir-log">${dirLog
           .slice()
           .reverse()
-          .map((d) => `<li><b>${d.label}</b> — ${d.params.reason} <span class="muted">Нужные фишки: ${fmtLuck(d.params.spawnWeight)}.</span></li>`)
+          .map((d) => `<li><b>${d.label}</b> — ${d.params.reason} <span class="muted">${tr("Нужные фишки", "Needed tiles")}: ${fmtLuck(d.params.spawnWeight)}.</span></li>`)
           .join("")}</ol></details>` : ""}
-      <button class="btn-link dir-forget" id="dirForget">Забыть игрока</button>
+      <button class="btn-link dir-forget" id="dirForget">${tr("Забыть игрока", "Forget the player")}</button>
     </div>`
     : "";
 
@@ -413,17 +417,17 @@ function reset() {
 function titleScreen() {
   setMode("title");
   setBackground(BG.tavern);
-  $("locName").textContent = "Таверна «Хромой гусь»";
+  $("locName").textContent = tr("Таверна «Хромой гусь»", "The Limping Goose");
   overlay(
-    `<div class="hero-card"><img src="${JAKE.idle}" alt="Джейк"></div>
+    `<div class="hero-card"><img src="${JAKE.idle}" alt="${tr("Джейк", "Jake")}"></div>
      <h1 class="logo">MatchQuest</h1>
-     <p class="tagline">Джейк выиграл в таверне обрывок карты к Затерянному подземелью гномьего короля. Собери карту до полуночи!</p>
+     <p class="tagline">${tr("Джейк выиграл в таверне обрывок карты к Затерянному подземелью гномьего короля. Собери карту до полуночи!", "In a tavern, Jake won a scrap of a map to the Lost Dungeon of the Gnome King. Put the map together before midnight!")}</p>
      <ul class="howto">
-       <li>${icon(RES_ICON["дерево"])}<span>Собирай ресурсы в «три в ряд»</span></li>
-       <li>${icon(ITEM_ICONS.map)}<span>Выполняй задачи и находи кусочки карты</span></li>
-       <li>${icon(ITEM_ICONS.campfire)}<span>Успей найти вход в подземелье до полуночи</span></li>
+       <li>${icon(RES_ICON["дерево"])}<span>${tr("Собирай ресурсы в «три в ряд»", "Gather supplies by matching three in a row")}</span></li>
+       <li>${icon(ITEM_ICONS.map)}<span>${tr("Выполняй задачи и находи кусочки карты", "Complete tasks and find pieces of the map")}</span></li>
+       <li>${icon(ITEM_ICONS.campfire)}<span>${tr("Успей найти вход в подземелье до полуночи", "Find the way into the dungeon before midnight")}</span></li>
      </ul>
-     <button class="btn primary" id="go">Начать</button>`,
+     <button class="btn primary" id="go">${tr("Начать", "Start")}</button>`,
     "title"
   );
   $("go").onclick = () => {
@@ -443,7 +447,7 @@ async function startChapter() {
     // пролог: отдельная сцена (таверна) без панели задач
     run.prologueSeen = true;
     $("hub").classList.add("ended", "prologue");
-    $("locName").textContent = "Таверна «Хромой гусь»";
+    $("locName").textContent = tr("Таверна «Хромой гусь»", "The Limping Goose");
     setBackground(BG.tavern);
     await playDialog(ch.prologue);
     $("hub").classList.remove("ended", "prologue", "show-jake");
@@ -478,14 +482,14 @@ function renderHub({ quiet = false } = {}) {
         .join("");
       return `<div class="task ${done ? "done" : ""} ${ok ? "ready" : ""}">
         ${icon(TASK_ICON[t], "task-ico")}
-        <div class="task-body"><div class="task-title">${TASKS[t].title}</div><div class="task-cost">${done ? "<span class='muted'>выполнено</span>" : cost}</div></div>
-        ${done ? `<span class="task-check">✓</span>` : `<button class="task-do" data-task="${t}" ${ok ? "" : "disabled"}>Сделать</button>`}
+        <div class="task-body"><div class="task-title">${TASKS[t].title}</div><div class="task-cost">${done ? `<span class="muted">${tr("выполнено", "done")}</span>` : cost}</div></div>
+        ${done ? `<span class="task-check">✓</span>` : `<button class="task-do" data-task="${t}" ${ok ? "" : "disabled"}>${tr("Сделать", "Make")}</button>`}
       </div>`;
     })
     .join("");
   $("tasks").querySelectorAll(".task-do").forEach((b) => (b.onclick = () => doTask(b.dataset.task)));
 
-  $("hubPlay").textContent = "Играть";
+  $("hubPlay").textContent = tr("Играть", "Play");
   $("hubPlay").onclick = () => {
     if (!$("hub").classList.contains("locked")) levelIntro(levelTarget(run, inventory));
   };
@@ -496,7 +500,7 @@ function renderHub({ quiet = false } = {}) {
   if (quiet) return hubSay("");
   chatterTimer = setTimeout(hubChatter, 9000);
   const ready = openTasks(run).find((t) => canDoTask(inventory, t));
-  if (ready) return hubSay(`Всё есть! Можно ${TASKS[ready].title.toLowerCase()}.`, { always: true });
+  if (ready) return hubSay(tr(`Всё есть! Можно ${TASKS[ready].title.toLowerCase()}.`, `Got everything! Time to ${TASKS[ready].title.toLowerCase()}.`), { always: true });
   const target = levelTarget(run, inventory);
   const need = openTasks(run).map((t) => (RECIPES[t].cost[target] || 0) - (inventory[target] || 0)).filter((n) => n > 0)[0];
   if (need) hubSay(pickNeedLine(target));
@@ -523,9 +527,12 @@ function hubChatter({ always = false } = {}) {
 // Реплика-подсказка «чего не хватает» — в роли, без игровых терминов и цифр.
 function pickNeedLine(target) {
   const task = openTasks(run).find((t) => RECIPES[t].cost[target]);
-  const what = task ? TASKS[task].title.toLowerCase() : "идти дальше";
+  const what = task ? TASKS[task].title.toLowerCase() : tr("идти дальше", "keep going");
   const res = RES_NAME[target];
-  const lines = [`Чтобы ${what}, нужно ещё немного ${res}.`, `Мне бы ещё ${res} — и можно ${what}.`];
+  const lines = tr(
+    [`Чтобы ${what}, нужно ещё немного ${res}.`, `Мне бы ещё ${res} — и можно ${what}.`],
+    [`I need a bit more ${res} to ${what}.`, `A little more ${res} and I can ${what}.`]
+  );
   return lines[Math.floor(Math.random() * lines.length)];
 }
 
@@ -580,7 +587,7 @@ async function doTask(taskId) {
 // ---------- выбор пути ----------
 function choiceScreen(ch) {
   overlay(
-    `<div class="result-title">Куда пойдёт Джейк?</div>
+    `<div class="result-title">${tr("Куда пойдёт Джейк?", "Which way should Jake go?")}</div>
      <div class="choices">${ch.choice
        .map((o) => {
          const b = BRANCH_INFO[o];
@@ -612,18 +619,18 @@ function levelIntro(target) {
   const signals = directorSignals();
   params = director.decide(signals, currentLevelBase()); // при переигровке levelNo тот же — ходы и цель те же
   levelTargetRes = target;
-  const attempt = failsInARow > 0 ? ` · попытка ${failsInARow + 1}` : "";
-  const label = `Уровень ${levelNo + 1}${attempt}`;
+  const attempt = failsInARow > 0 ? tr(` · попытка ${failsInARow + 1}`, ` · attempt ${failsInARow + 1}`) : "";
+  const label = `${tr("Уровень", "Level")} ${levelNo + 1}${attempt}`;
   dirLog.push({ label, params, signals });
   renderDirector();
 
   overlay(
     `<div class="lvl-tag">${label}</div>
      <div class="goal-big">${icon(RES_ICON[target], "xl")}<div>
-       <div class="goal-title">Собери ${params.goal} ${RES_NAME[target]}</div>
-       <div class="muted">за ${params.moves} ходов</div></div></div>
-     <button class="btn primary" id="play">Играть</button>
-     <button class="btn-link" id="back">Назад</button>`,
+       <div class="goal-title">${tr(`Собери ${params.goal} ${RES_NAME[target]}`, `Collect ${params.goal} ${RES_NAME[target]}`)}</div>
+       <div class="muted">${tr(`за ${params.moves} ходов`, `in ${params.moves} moves`)}</div></div></div>
+     <button class="btn primary" id="play">${tr("Играть", "Play")}</button>
+     <button class="btn-link" id="back">${tr("Назад", "Back")}</button>`,
     "compact"
   );
   $("play").onclick = () => startLevel(target);
@@ -649,7 +656,7 @@ async function startLevel(target) {
   shown = { goal: 0 };
   jakeFlags = {};
   setMode("level");
-  $("locName").textContent = `Уровень ${levelNo + 1}`;
+  $("locName").textContent = `${tr("Уровень", "Level")} ${levelNo + 1}`;
   if (failsInARow > 0) bark("retry");
   else bark("start", { goal: params.goal, res: RES_NAME[target] });
   renderHud();
@@ -717,10 +724,10 @@ function levelWin() {
   bark(game.movesLeft >= 6 ? "winEasy" : "win");
   const g = game;
   overlay(
-    `<div class="result-title win">Уровень пройден!</div>
-     <div class="muted">Запас ходов: ${g.movesLeft} · очки: ${g.score}</div>
+    `<div class="result-title win">${tr("Уровень пройден!", "Level complete!")}</div>
+     <div class="muted">${tr(`Запас ходов: ${g.movesLeft} · очки: ${g.score}`, `Moves left: ${g.movesLeft} · score: ${g.score}`)}</div>
      <div class="gains">${gainedList(g.gained)}</div>
-     <button class="btn primary" id="next">Продолжить</button>`,
+     <button class="btn primary" id="next">${tr("Продолжить", "Continue")}</button>`,
     "compact"
   );
   $("next").onclick = () => {
@@ -745,11 +752,11 @@ function levelLose() {
   bark(failsInARow >= 2 ? "loseAgain" : "lose");
   const g = game;
   overlay(
-    `<div class="result-title lose">Ходы закончились</div>
-     <div class="muted">Собрано ${g.collected} из ${g.goal.count}. Без цели добыча не засчитывается:</div>
+    `<div class="result-title lose">${tr("Ходы закончились", "Out of moves")}</div>
+     <div class="muted">${tr(`Собрано ${g.collected} из ${g.goal.count}. Без цели добыча не засчитывается:`, `Collected ${g.collected} of ${g.goal.count}. Without the goal, the haul doesn’t count:`)}</div>
      <div class="gains lost">${gainedList(g.gained) || '<span class="muted">—</span>'}</div>
-     <button class="btn primary" id="retry">Попробовать снова</button>
-     <button class="btn-link" id="toHub">В сцену</button>`,
+     <button class="btn primary" id="retry">${tr("Попробовать снова", "Try again")}</button>
+     <button class="btn-link" id="toHub">${tr("В сцену", "Back to Jake")}</button>`,
     "compact"
   );
   $("retry").onclick = () => {
@@ -773,12 +780,15 @@ function dayEnd() {
   const lost = history.length - won;
   overlay(
     `<div class="fire">${icon(ITEM_ICONS.campfire, "xxl glow")}</div>
-     <div class="result-title win">Вход найден!</div>
-     <p class="tbc-hook">Но кто стучит из-под земли?</p>
-     <div class="notes-found">${icon(ITEM_ICONS.map)} Карта собрана: <b>${mapPieces} из ${mapPiecesOnPath(run.branch)}</b></div>
-     <div class="muted">Путь: ${run.branch === "river" ? "вдоль реки" : "через перевал"} · уровней: ${won} · провалов: ${lost}</div>
-     <p class="tbc">Продолжение следует…</p>
-     <button class="btn primary" id="again">Сыграть день заново</button>`,
+     <div class="result-title win">${tr("Вход найден!", "Entrance found!")}</div>
+     <p class="tbc-hook">${tr("Но кто стучит из-под земли?", "But who’s knocking from below?")}</p>
+     <div class="notes-found">${icon(ITEM_ICONS.map)} ${tr("Карта собрана:", "Map complete:")} <b>${tr(`${mapPieces} из ${mapPiecesOnPath(run.branch)}`, `${mapPieces} of ${mapPiecesOnPath(run.branch)}`)}</b></div>
+     <div class="muted">${tr(
+       `Путь: ${run.branch === "river" ? "вдоль реки" : "через перевал"} · уровней: ${won} · провалов: ${lost}`,
+       `Route: ${run.branch === "river" ? "along the river" : "over the pass"} · levels won: ${won} · lost: ${lost}`
+     )}</div>
+     <p class="tbc">${tr("Продолжение следует…", "To be continued…")}</p>
+     <button class="btn primary" id="again">${tr("Сыграть день заново", "Play the day again")}</button>`,
     "compact"
   );
   $("again").onclick = reset;
@@ -795,8 +805,16 @@ async function boot() {
     onHint: () => behavior.hints++,
   });
   new ResizeObserver(fitBoard).observe($("boardWrap"));
+  // Подписи, которые не текст разметки: заголовок вкладки, title и alt.
+  document.title = tr("MatchQuest — прототип", "MatchQuest — prototype");
+  $("restart").title = tr("Начать день заново", "Start the day over");
+  for (const id of ["jakeFace", "hubJake"]) $(id).alt = tr("Джейк", "Jake");
+  $("dlgMap").alt = tr("Кусочек карты", "Map piece");
+  $("langBtn").textContent = LANG === "en" ? "RU" : "EN";
+  $("langBtn").title = tr("Switch to English", "Переключить на русский");
+  $("langBtn").onclick = () => switchLang(LANG === "en" ? "ru" : "en");
   $("restart").onclick = () => {
-    if (confirm("Начать день заново? Прогресс дня сбросится.")) reset();
+    if (confirm(tr("Начать день заново? Прогресс дня сбросится.", "Start the day over? Today’s progress will be lost."))) reset();
   };
   $("hubJake").src = JAKE.full;
   $("hubJake").onclick = onJakeTap;

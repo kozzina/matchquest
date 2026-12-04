@@ -10,7 +10,7 @@ mkdir -p "$OUT"
 shoot() { # имя, query, ширина, высота
   "$CHROME" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
     --window-size="$3,$4" --virtual-time-budget=60000 \
-    --screenshot="$OUT/$1.png" "$URL/?$2" >/dev/null 2>&1
+    --screenshot="$OUT/$1.png" "$URL/?lang=${LANG_SHOT:-ru}&$2" >/dev/null 2>&1
 }
 # headless не даёт окно уже 500px: снимаем 500px и вырезаем «телефон» (440px по центру)
 for s in "title|" "gnome|shot=gnome" "story|shot=story" "hub|shot=hub" "level|shot=level" "task|shot=task" "choice|shot=choice" "camp|shot=camp" "end|shot=end"; do

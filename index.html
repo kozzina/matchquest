@@ -5,6 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#2d4a2b" />
     <title>MatchQuest — прототип</title>
+    <script>
+      // Язык: ?lang=en|ru (запоминается) → прошлый выбор → язык браузера. Результат читает src/i18n.js.
+      (() => {
+        const asked = new URLSearchParams(location.search).get("lang");
+        let lang = asked === "en" || asked === "ru" ? asked : null;
+        try {
+          if (lang) localStorage.setItem("matchquest.lang", lang);
+          else lang = localStorage.getItem("matchquest.lang");
+        } catch {}
+        if (lang !== "en" && lang !== "ru") lang = (navigator.language || "").toLowerCase().startsWith("ru") ? "ru" : "en";
+        document.documentElement.lang = lang;
+      })();
+    </script>
     <link rel="icon" type="image/png" href="assets/favicon/favicon.png" />
     <link rel="apple-touch-icon" href="assets/favicon/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -22,20 +35,21 @@
         <header class="topbar">
           <div class="loc" id="locName">Лес</div>
           <div class="top-actions">
+            <button class="icon-btn lang-btn" id="langBtn"></button>
             <button class="icon-btn" id="restart" title="Начать день заново">↻</button>
           </div>
         </header>
 
         <section class="hud">
-          <div class="hud-card moves"><span class="lbl">Ходы</span><b id="moves">–</b></div>
+          <div class="hud-card moves"><span class="lbl"><span class="only-ru">Ходы</span><span class="only-en">Moves</span></span><b id="moves">–</b></div>
           <div class="hud-card goal">
             <img id="goalIcon" alt="" />
             <div class="goal-body">
-              <div class="goal-row"><span class="lbl">Цель</span><b id="goalText">–</b></div>
+              <div class="goal-row"><span class="lbl"><span class="only-ru">Цель</span><span class="only-en">Goal</span></span><b id="goalText">–</b></div>
               <div class="bar"><i id="goalBar"></i></div>
             </div>
           </div>
-          <div class="hud-card score"><span class="lbl">Очки</span><b id="score">0</b></div>
+          <div class="hud-card score"><span class="lbl"><span class="only-ru">Очки</span><span class="only-en">Score</span></span><b id="score">0</b></div>
         </section>
 
         <section class="resbar" id="resbar"></section>
@@ -56,7 +70,7 @@
             <img id="hubJake" alt="Джейк" />
           </div>
           <div class="hub-panel">
-            <div class="hub-head">Задачи</div>
+            <div class="hub-head"><span class="only-ru">Задачи</span><span class="only-en">Tasks</span></div>
             <div class="tasks" id="tasks"></div>
             <button class="btn primary play" id="hubPlay">Играть</button>
           </div>
@@ -66,7 +80,7 @@
 
         <!-- катсцены -->
         <div id="dialog" class="dialog hidden">
-          <button class="dlg-skip" id="dlgSkip">Пропустить ▸▸</button>
+          <button class="dlg-skip" id="dlgSkip"><span class="only-ru">Пропустить</span><span class="only-en">Skip</span> ▸▸</button>
           <img id="dlgPortrait" class="dlg-portrait" alt="" />
           <img id="dlgMap" class="dlg-map" alt="Кусочек карты" />
           <div class="dlg-box">
@@ -78,18 +92,19 @@
 
         <div id="overlay" class="overlay hidden"></div>
         <div id="fx" class="fx-layer"></div>
-        <div class="loader">Загрузка…</div>
+        <div class="loader"><span class="only-ru">Загрузка…</span><span class="only-en">Loading…</span></div>
       </main>
 
       <aside class="director" id="director">
         <div class="dir-head">
           <div>
-            <div class="dir-title">🧭 ИИ-директор сложности</div>
-            <div class="dir-brain">мозг: эвристика · под LLM готов тот же интерфейс</div>
+            <div class="dir-title">🧭 <span class="only-ru">ИИ-директор сложности</span><span class="only-en">AI difficulty director</span></div>
+            <div class="dir-brain"><span class="only-ru">мозг: эвристика · под LLM готов тот же интерфейс</span><span class="only-en">brain: rules · the same interface is ready for an LLM</span></div>
           </div>
         </div>
         <details class="dir-how">
-          <summary>Что это и как работает</summary>
+          <summary><span class="only-ru">Что это и как работает</span><span class="only-en">What this is and how it works</span></summary>
+          <div class="only-ru">
           <p>В «три в ряд» игрок уходит по двум причинам: <b>скучно</b> (слишком легко) или <b>обидно</b> (слишком трудно). Директор после каждого уровня смотрит, <i>как</i> игрок играл, и незаметно подстраивает следующий.</p>
           <div class="how-sub">Чем регулирует</div>
           <p>Ходы и цель у каждого уровня свои, и директор их не трогает: проиграл — переигрываешь тот же уровень с теми же условиями. Директор меняет <b>удачу</b>: как часто сверху падают нужные фишки, а с ними и каскады. Игроку кажется, что расклад просто удачный или нет, — без ощущения поддавков.</p>
@@ -111,14 +126,38 @@
             <li>Шаги мелкие — помощь не бросается в глаза.</li>
           </ul>
           <p class="how-goal">Цель — около 70–75% побед у любого игрока: слабому легче, сильному труднее (проверено симуляцией ботов).</p>
+          </div>
+          <div class="only-en">
+          <p>Players quit match-3 games for two reasons: it gets <b>boring</b> (too easy) or <b>unfair</b> (too hard). After every level the director looks at <i>how</i> the player played and quietly tunes the next one.</p>
+          <div class="how-sub">What it adjusts</div>
+          <p>Each level has its own moves and goal, and the director never touches them: lose, and you replay the same level on the same terms. Instead it changes <b>luck</b> — how often the needed tiles fall from above, and the cascades that come with them. To the player it just feels like a lucky or unlucky board, never like a handout.</p>
+          <div class="how-sub">What it looks at</div>
+          <ul>
+            <li><b>Result and moves to spare</b> — a comfortable win or a close call.</li>
+            <li><b>How close a loss was</b> — 90% of the goal and 30% are different stories.</li>
+            <li><b>Luck or skill</b> — how much of the goal came from random cascades rather than the player’s moves.</li>
+            <li><b>Hesitation</b> — long pauses before moves and hints popping up: the player is struggling.</li>
+            <li><b>Earlier sessions</b> — a new day starts at the same difficulty where the player left off.</li>
+          </ul>
+          <div class="how-sub">How it decides</div>
+          <ul>
+            <li>A luck scale: from “needed tiles fall 1.6× as often” to “0.8× as often”, with a fair board in the middle.</li>
+            <li><b>A loss</b> — drops in more of the needed tiles, the more the player fell short, but gently: no more than one step at a time.</li>
+            <li><b>An easy win on their own</b> — dials luck down, the more moves were left, the more.</li>
+            <li><b>A win with its help</b> — eases the help off gradually so it doesn’t carry the player forever.</li>
+            <li>Holds steady after: a close win, a win on random luck, a win with long hesitation.</li>
+            <li>Small steps, so the help never stands out.</li>
+          </ul>
+          <p class="how-goal">The target is about 70–75% wins for any player: easier for weaker players, harder for stronger ones (checked by simulating bots).</p>
+          </div>
         </details>
         <div id="dirBody"></div>
         <p class="dir-foot">
-          Панель — для демо. В живой игре её прячут, чтобы не было ощущения поддавков.
+          <span class="only-ru">Панель — для демо. В живой игре её прячут, чтобы не было ощущения поддавков.</span><span class="only-en">This panel is for the demo. A real game would hide it so the player never feels handed a win.</span>
         </p>
         <a class="repo-link" href="https://github.com/kozzina/matchquest" target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-          Код и заметки на GitHub
+          <span class="only-ru">Код и заметки на GitHub</span><span class="only-en">Code and notes on GitHub</span>
         </a>
       </aside>
     </div>

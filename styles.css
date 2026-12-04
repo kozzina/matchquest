@@ -458,3 +458,8 @@ body.shot *, body.shot *::before, body.shot *::after { animation: none !importan
 .tbc-hook { margin: 2px 0 8px; font-family: "Caveat", cursive; font-size: 24px; font-weight: 700; color: #6b3f12; }
 .notes-found .ico { width: 28px; height: 28px; vertical-align: middle; }
 .notes-found { margin: 6px auto 10px; padding: 8px 14px; border-radius: 14px; background: #f3e4bf; color: #3b2a17; font-weight: 800; }
+
+/* Язык: статичная разметка хранит обе версии, лишняя прячется (язык ставит скрипт в <head>). */
+html[lang="en"] .only-ru,
+html[lang="ru"] .only-en { display: none !important; }
+.lang-btn { font-size: 13px; font-weight: 900; letter-spacing: 0.04em; }

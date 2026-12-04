@@ -2,6 +2,7 @@
 // Логику не дублирует: ход считает game.js, а здесь проигрываются шаги каскада
 // (steps из resolveBoard) — что снято, что упало, что досыпалось.
 import { findPossibleMove } from "../board.js";
+import { tr } from "../i18n.js";
 import { renderTileSprites, TILE_STYLE } from "./tiles.js";
 
 const HINT_DELAY_MS = 5000;
@@ -255,7 +256,7 @@ export function createBoardView(canvas, opts) {
     }
     const mid = step.matched[Math.floor(step.matched.length / 2)];
     floatText(`+${step.matched.length * 10}`, mid.x, mid.y);
-    if (index >= 1) floatText(`Каскад ×${index + 1}!`, Math.floor(board.width / 2), Math.floor(board.height / 2), "#ffd25e", true);
+    if (index >= 1) floatText(tr(`Каскад ×${index + 1}!`, `Cascade ×${index + 1}!`), Math.floor(board.width / 2), Math.floor(board.height / 2), "#ffd25e", true);
 
     // 2) падение и досыпка
     const moving = [];
@@ -283,7 +284,7 @@ export function createBoardView(canvas, opts) {
   }
 
   async function playShuffle() {
-    floatText("Перемешиваю!", Math.floor(board.width / 2), Math.floor(board.height / 2), "#bfe9ff", true);
+    floatText(tr("Перемешиваю!", "Shuffling!"), Math.floor(board.width / 2), Math.floor(board.height / 2), "#bfe9ff", true);
     const all = sprites.flat().filter(Boolean);
     await tween(220, (t) => all.forEach((s) => (s.scale = 1 - t)));
     buildSprites();

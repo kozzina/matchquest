@@ -1,51 +1,53 @@
 // Реплики Джейка на уровне: короткие «барки» по событиям игры.
 // Джейк — персонаж, а не ведущий: про «уровни», «ходы» и «каскады» он не говорит.
 // Пулы — чтобы реплики не повторялись слово в слово от уровня к уровню.
+import { tr } from "./i18n.js";
+
 export const LEVEL_LINES = {
   start: [
-    ["happy", "Нужно {goal} {res}. Поехали!"],
-    ["happy", "{goal} {res} — и снова в путь!"],
-    ["thinking", "Нужно {goal} {res}. Ищу, где побольше!"],
+    ["happy", tr("Нужно {goal} {res}. Поехали!", "We need {goal} {res}. Let’s go!")],
+    ["happy", tr("{goal} {res} — и снова в путь!", "{goal} {res}, and we’re back on the trail!")],
+    ["thinking", tr("Нужно {goal} {res}. Ищу, где побольше!", "{goal} {res}. Let’s find where there’s plenty!")],
   ],
   retry: [
-    ["anxious", "Ещё разок. Теперь точно получится!"],
-    ["thinking", "Так, без спешки. В этот раз всё найду."],
-    ["happy", "Не беда! Со второй попытки всегда легче."],
+    ["anxious", tr("Ещё разок. Теперь точно получится!", "One more go. This time for sure!")],
+    ["thinking", tr("Так, без спешки. В этот раз всё найду.", "Okay, no rushing. I’ll find it all this time.")],
+    ["happy", tr("Не беда! Со второй попытки всегда легче.", "No big deal! It’s always easier the second time.")],
   ],
   cascade: [
-    ["surprise", "Ого, само посыпалось!"],
-    ["delight", "Оно само сыплется! Обожаю!"],
-    ["surprise", "Вот это удача! Ты видел?!"],
+    ["surprise", tr("Ого, само посыпалось!", "Whoa, it’s all tumbling down!")],
+    ["delight", tr("Оно само сыплется! Обожаю!", "It just keeps falling! I love it!")],
+    ["surprise", tr("Вот это удача! Ты видел?!", "What luck! Did you see that?!")],
   ],
   half: [
-    ["happy", "Половина есть! Так держать."],
-    ["delight", "Рюкзак тяжелеет — хороший знак."],
-    ["thinking", "Уже полпути. Не расслабляемся!"],
+    ["happy", tr("Половина есть! Так держать.", "Halfway there! Keep it up.")],
+    ["delight", tr("Рюкзак тяжелеет — хороший знак.", "The backpack’s getting heavy. Good sign.")],
+    ["thinking", tr("Уже полпути. Не расслабляемся!", "Half done. No slacking now!")],
   ],
   almost: [
-    ["thinking", "Ещё чуть-чуть!"],
-    ["happy", "Почти! Последний рывок!"],
+    ["thinking", tr("Ещё чуть-чуть!", "Just a little more!")],
+    ["happy", tr("Почти! Последний рывок!", "Almost! One last push!")],
   ],
   lowMoves: [
-    ["anxious", "Скорее, солнце не ждёт!"],
-    ["anxious", "Ой-ой, надо торопиться!"],
+    ["anxious", tr("Скорее, солнце не ждёт!", "Quick, the sun won’t wait!")],
+    ["anxious", tr("Ой-ой, надо торопиться!", "Uh-oh, gotta hurry!")],
   ],
   winEasy: [
-    ["delight", "Легко! Лес сегодня щедрый."],
-    ["delight", "Да я просто мастер собирательства!"],
+    ["delight", tr("Легко! Лес сегодня щедрый.", "Easy! The forest is generous today.")],
+    ["delight", tr("Да я просто мастер собирательства!", "I’m a natural at this gathering thing!")],
   ],
   win: [
-    ["delight", "Готово! Рюкзак потяжелел."],
-    ["happy", "Успел! Фух, впритык."],
-    ["delight", "Есть! Можно возвращаться."],
+    ["delight", tr("Готово! Рюкзак потяжелел.", "Done! The backpack’s heavier now.")],
+    ["happy", tr("Успел! Фух, впритык.", "Made it! Phew, just in time.")],
+    ["delight", tr("Есть! Можно возвращаться.", "Got it! Time to head back.")],
   ],
   lose: [
-    ["sad", "Эх, не успел… Придётся собирать заново."],
-    ["sad", "Не вышло. Ничего, со второго раза наберу."],
+    ["sad", tr("Эх, не успел… Придётся собирать заново.", "Ugh, too slow… I’ll have to gather it all again.")],
+    ["sad", tr("Не вышло. Ничего, со второго раза наберу.", "Didn’t work out. That’s okay, I’ll get it next time.")],
   ],
   loseAgain: [
-    ["sad", "Опять мимо… Дай перевести дух."],
-    ["anxious", "Что-то сегодня не везёт. Но я не сдаюсь!"],
+    ["sad", tr("Опять мимо… Дай перевести дух.", "Missed again… Let me catch my breath.")],
+    ["anxious", tr("Что-то сегодня не везёт. Но я не сдаюсь!", "Not my lucky day. But I’m not giving up!")],
   ],
 };
 
