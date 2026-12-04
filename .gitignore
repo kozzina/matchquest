@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+dist/
+*.log
+.env
+.env.local
+__pycache__/
+.claude/
+# исходники ИИ-арта (57 МБ) не храним — только подготовленные assets/
+raw-assets/

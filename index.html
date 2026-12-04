@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#2d4a2b" />
+    <title>MatchQuest — прототип</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="loading">
+    <div class="stage">
+      <main id="app" class="phone">
+        <div id="bgA" class="bg on"></div>
+        <div id="bgB" class="bg"></div>
+        <div class="shade"></div>
+
+        <header class="topbar">
+          <div class="loc" id="locName">Лес</div>
+          <div class="top-actions">
+            <button class="icon-btn" id="restart" title="Начать день заново">↻</button>
+          </div>
+        </header>
+
+        <section class="hud">
+          <div class="hud-card moves"><span class="lbl">Ходы</span><b id="moves">–</b></div>
+          <div class="hud-card goal">
+            <img id="goalIcon" alt="" />
+            <div class="goal-body">
+              <div class="goal-row"><span class="lbl">Цель</span><b id="goalText">–</b></div>
+              <div class="bar"><i id="goalBar"></i></div>
+            </div>
+          </div>
+          <div class="hud-card score"><span class="lbl">Очки</span><b id="score">0</b></div>
+        </section>
+
+        <section class="resbar" id="resbar"></section>
+
+        <div class="board-wrap" id="boardWrap">
+          <div class="board-frame"><canvas id="board"></canvas></div>
+        </div>
+
+        <div class="jake">
+          <img id="jakeFace" alt="Джейк" />
+          <div class="bubble" id="jakeSay"></div>
+        </div>
+
+        <!-- сцена-хаб: Джейк в локации, предметы задач, список задач -->
+        <section class="hub" id="hub">
+          <div class="hub-jake">
+            <div class="hub-say hidden" id="hubSay"></div>
+            <img id="hubJake" alt="Джейк" />
+          </div>
+          <div class="hub-panel">
+            <div class="hub-head">Задачи</div>
+            <div class="tasks" id="tasks"></div>
+            <button class="btn primary play" id="hubPlay">Играть</button>
+          </div>
+        </section>
+
+        <div id="flash" class="flash"></div>
+
+        <!-- катсцены -->
+        <div id="dialog" class="dialog hidden">
+          <button class="dlg-skip" id="dlgSkip">Пропустить ▸▸</button>
+          <img id="dlgPortrait" class="dlg-portrait" alt="" />
+          <img id="dlgMap" class="dlg-map" alt="Кусочек карты" />
+          <div class="dlg-box">
+            <div class="dlg-name" id="dlgName">Джейк</div>
+            <div class="dlg-text" id="dlgText"></div>
+            <div class="dlg-next">▼</div>
+          </div>
+        </div>
+
+        <div id="overlay" class="overlay hidden"></div>
+        <div id="fx" class="fx-layer"></div>
+        <div class="loader">Загрузка…</div>
+      </main>
+
+      <aside class="director" id="director">
+        <div class="dir-head">
+          <div>
+            <div class="dir-title">🧭 ИИ-директор сложности</div>
+            <div class="dir-brain">мозг: эвристика · под LLM готов тот же интерфейс</div>
+          </div>
+        </div>
+        <details class="dir-how">
+          <summary>Что это и как работает</summary>
+          <p>В «три в ряд» игрок уходит по двум причинам: <b>скучно</b> (слишком легко) или <b>обидно</b> (слишком трудно). Директор после каждого уровня смотрит, <i>как</i> игрок играл, и незаметно подстраивает следующий.</p>
+          <div class="how-sub">Чем регулирует</div>
+          <p>Ходы и цель у каждого уровня свои, и директор их не трогает: проиграл — переигрываешь тот же уровень с теми же условиями. Директор меняет <b>удачу</b>: как часто сверху падают нужные фишки, а с ними и каскады. Игроку кажется, что расклад просто удачный или нет, — без ощущения поддавков.</p>
+          <div class="how-sub">Что учитывает</div>
+          <ul>
+            <li><b>Итог и запас ходов</b> — прошёл с запасом или впритык.</li>
+            <li><b>Насколько близко был провал</b> — 90% цели и 30% цели — разные истории.</li>
+            <li><b>Удача или навык</b> — сколько цели принесли случайные каскады, а не ходы игрока.</li>
+            <li><b>Колебания</b> — долгие паузы перед ходом и всплывшие подсказки: игроку тяжело.</li>
+            <li><b>Прошлые игры</b> — новый день начинается с той же сложности, где игрок остановился.</li>
+          </ul>
+          <div class="how-sub">Как решает</div>
+          <ul>
+            <li>Шкала удачи: от «нужные фишки падают в 1,6 раза чаще» до «в 0,8 раза реже», посередине честный случай.</li>
+            <li><b>Провал</b> — подсыпает нужных фишек, тем больше, чем сильнее не дотянул, но мягко: не больше ступени за раз.</li>
+            <li><b>Лёгкая победа своими силами</b> — убавляет удачу, тем сильнее, чем больше запас ходов.</li>
+            <li><b>Победа с его помощью</b> — понемногу снимает помощь, чтобы не тащить игрока вечно.</li>
+            <li>Держит: победа впритык, победа на случайной удаче, победа с долгими раздумьями.</li>
+            <li>Шаги мелкие — помощь не бросается в глаза.</li>
+          </ul>
+          <p class="how-goal">Цель — около 70–75% побед у любого игрока: слабому легче, сильному труднее (проверено симуляцией ботов).</p>
+        </details>
+        <div id="dirBody"></div>
+        <p class="dir-foot">
+          Панель — для демо. В живой игре её прячут, чтобы не было ощущения поддавков.
+        </p>
+        <a class="repo-link" href="https://github.com/kozzina/matchquest" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          Код и заметки на GitHub
+        </a>
+      </aside>
+    </div>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>

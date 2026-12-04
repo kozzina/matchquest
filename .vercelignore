@@ -1,0 +1,7 @@
+# На сайт идёт только сама игра
+.claude/
+raw-assets/
+docs/
+tests/
+tools/
+*.md
